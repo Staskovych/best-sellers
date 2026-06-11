@@ -1,0 +1,459 @@
+<section class="bs">
+  <div class="bs__container">
+    <div class="bs__inner">
+      <div class="bs__left">
+        <div class="bs__header">
+          {% if section.settings.section_label != blank %}
+            <p class="bs__label">{{ section.settings.section_label }}</p>
+          {% endif %}
+          {% if section.settings.title != blank %}
+            <h2 class="bs__title">{{ section.settings.title }}</h2>
+          {% endif %}
+        </div>
+
+        <div class="bs__tabs">
+          {% for block in section.blocks %}
+            {% assign collection = block.settings.collection %}
+            {% assign tab_title = block.settings.collection_title | default: collection.title %}
+            <button
+              class="bs__tab {% if forloop.first %}bs__tab--active{% endif %}"
+              data-index="{{ forloop.index0 }}"
+              type="button"
+            >
+              <span>{{ tab_title }}</span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3 8H13M13 8L8 3M13 8L8 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="bs__right">
+        {% for block in section.blocks %}
+          {% assign collection = block.settings.collection %}
+          {% assign product = block.settings.product | default: collection.products.first %}
+          <div
+            class="bs__panel {% if forloop.first %}bs__panel--active{% endif %}"
+            data-index="{{ forloop.index0 }}"
+          >
+            {% if product != blank %}
+              <div class="bs__product">
+                <div class="bs__product-tags">
+                  {% assign tag_count = 0 %}
+                  {% for tag in product.tags %}
+                    {% if tag_count < 3 %}
+                      <span class="bs__tag {% if tag == 'Sale' %}bs__tag--sale{% endif %}">{{ tag }}</span>
+                      {% assign tag_count = tag_count | plus: 1 %}
+                    {% endif %}
+                  {% endfor %}
+                </div>
+
+                <div class="bs__product-actions">
+                  <button class="bs__btn-wish" type="button" data-product-name="{{ product.title }}">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <path d="M10 17s-7-4.35-7-9a4 4 0 0 1 7-2.646A4 4 0 0 1 17 8c0 4.65-7 9-7 9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                  <button
+                    class="bs__btn-cart"
+                    type="button"
+                    data-variant-id="{{ product.first_available_variant.id }}"
+                    {% if product.available == false %}
+                      disabled
+                    {% endif %}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M2 10C2 10 4 4 10 4s8 6 8 6-2 6-8 6-8-6-8-6z" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <a href="{{ product.url }}" class="bs__product-image-link">
+                  <picture>
+                    {% if product.featured_image %}
+                      <source
+                        media="(max-width: 767px)"
+                        srcset="{{ product.featured_image | image_url: width: 400 }} 1x, {{ product.featured_image | image_url: width: 800 }} 2x"
+                      >
+                      <img
+                        src="{{ product.featured_image | image_url: width: 800 }}"
+                        srcset="{{ product.featured_image | image_url: width: 800 }} 1x, {{ product.featured_image | image_url: width: 1600 }} 2x"
+                        alt="{{ product.featured_image.alt | escape }}"
+                        width="800"
+                        height="{{ 800 | divided_by: product.featured_image.aspect_ratio | round }}"
+                        loading="lazy"
+                      >
+                    {% else %}
+                      {{ 'product-1' | placeholder_svg_tag: 'bs__placeholder' }}
+                    {% endif %}
+                  </picture>
+
+                  <div class="bs__product-info">
+                    <span class="bs__product-title">{{ product.title }}</span>
+                    <div class="bs__product-price">
+                      <span class="bs__price">{{ product.price | money }}</span>
+                      {% if product.compare_at_price > product.price %}
+                        <span class="bs__price--compare">{{ product.compare_at_price | money }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="bs-overlay" id="bs-overlay"></div>
+<div class="bs-modal" id="bs-modal">
+  <button class="bs-modal__close" id="bs-modal-close" type="button">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <p class="bs-modal__text" id="bs-modal-text"></p>
+</div>
+
+<style>
+  .bs {
+    padding: 60px 0;
+  }
+  .bs__container {
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  .bs__inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: stretch;
+  }
+  .bs__left {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-self: stretch;
+  }
+  .bs__label {
+    font-size: 13px;
+    color: #666;
+    margin: 0 0 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .bs__title {
+    font-size: 36px;
+    font-weight: 600;
+    margin: 0 0 40px;
+    line-height: 1.2;
+  }
+  .bs__tabs {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid #e5e5e5;
+  }
+  .bs__tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 0;
+    border: none;
+    border-bottom: 1px solid #e5e5e5;
+    background: none;
+    cursor: pointer;
+    font-size: 16px;
+    color: #999;
+    text-align: left;
+    transition: color 0.2s;
+  }
+  .bs__tab--active {
+    color: #111;
+    font-weight: 500;
+  }
+  .bs__tab:hover {
+    color: #111;
+  }
+  .bs__right {
+    position: relative;
+  }
+  .bs__panel {
+    display: none;
+  }
+  .bs__panel--active {
+    display: block;
+  }
+  .bs__product {
+    position: relative;
+    width: 816px;
+  }
+  .bs__product-tags {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bs__tag {
+    display: inline-block;
+    padding: 4px 8px;
+    background: #fff;
+    color: #111;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 8px;
+  }
+  .bs__tag--sale {
+    background: #e41616;
+    border-radius: 8px;
+  }
+  .bs__product-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bs__btn-wish,
+  .bs__btn-cart {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    border: none;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+  }
+  .bs__btn-cart:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .bs__product-image-link {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    height: 816px;
+  }
+  .bs__product-image-link img,
+  .bs__product-image-link .bs__placeholder {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .bs__product-info {
+    position: absolute;
+    bottom: 10px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 16px;
+  }
+  .bs__product-title {
+    font-size: 15px;
+    color: #111;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .bs__product-price {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .bs__price--compare {
+    font-size: 16px;
+    color: #999;
+    text-decoration: line-through;
+  }
+  .bs__product-info:has(.bs__price--compare) .bs__price {
+    color: #e41616;
+  }
+
+  /* Overlay */
+  .bs-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 100;
+  }
+  .bs-overlay--active {
+    display: block;
+  }
+
+  /* Modal */
+  .bs-modal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 450px;
+    max-width: 90vw;
+    background: #fff;
+    border-radius: 8px;
+    padding: 40px;
+    z-index: 101;
+  }
+  .bs-modal--active {
+    display: block;
+  }
+  .bs-modal__close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 4px;
+  }
+  .bs-modal__text {
+    font-size: 16px;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 767px) {
+    .bs__inner {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    .bs__title {
+      font-size: 24px;
+      margin-bottom: 24px;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const tabs = document.querySelectorAll('.bs__tab');
+    const panels = document.querySelectorAll('.bs__panel');
+    const overlay = document.getElementById('bs-overlay');
+    const modal = document.getElementById('bs-modal');
+    const modalText = document.getElementById('bs-modal-text');
+    const modalClose = document.getElementById('bs-modal-close');
+
+    // Tabs
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        const index = this.dataset.index;
+        tabs.forEach(function (t) {
+          t.classList.remove('bs__tab--active');
+        });
+        panels.forEach(function (p) {
+          p.classList.remove('bs__panel--active');
+        });
+        this.classList.add('bs__tab--active');
+        document.querySelector('.bs__panel[data-index="' + index + '"]').classList.add('bs__panel--active');
+      });
+    });
+
+    // Wishlist modal
+    document.querySelectorAll('.bs__btn-wish').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const name = this.dataset.productName;
+        modalText.textContent = name + ' has been added to your wishlist.';
+        modal.classList.add('bs-modal--active');
+        overlay.classList.add('bs-overlay--active');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+
+    function closeModal() {
+      modal.classList.remove('bs-modal--active');
+      overlay.classList.remove('bs-overlay--active');
+      document.body.style.overflow = '';
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    overlay.addEventListener('click', closeModal);
+
+    // Add to cart
+    document.querySelectorAll('.bs__btn-cart').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const variantId = this.dataset.variantId;
+        if (!variantId) return;
+        fetch('/cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: variantId, quantity: 1 }),
+        })
+          .then(function (r) {
+            return r.json();
+          })
+          .then(function () {
+            console.log('Added to cart');
+          })
+          .catch(function (e) {
+            console.error('Cart error:', e);
+          });
+      });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Best sellers",
+  "settings": [
+    {
+      "type": "text",
+      "id": "section_label",
+      "label": "Section label"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Collection",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        },
+        {
+          "type": "text",
+          "id": "collection_title",
+          "label": "Collection title"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Best sellers"
+    }
+  ]
+}
+{% endschema %}
